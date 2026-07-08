@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkyFlow // Premium Weather Experience</title>
+  <meta name="description" content="A premium, glassmorphism-designed Weather Forecast Web Application fetching real-time weather, forecast, UV, and Air Quality data.">
+  
+  <!-- Google Fonts - Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Dynamic Background Container -->
+  <div id="dynamic-bg" class="dynamic-bg clear-day"></div>
+  
+  <!-- Background Overlay for Glassmorphism readability -->
+  <div class="bg-overlay"></div>
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="loading-overlay active">
+    <div class="loader-container">
+      <div class="weather-loader">
+        <div class="loader-sun"></div>
+        <div class="loader-cloud"></div>
+      </div>
+      <p class="loader-text">Gathering atmospheric data...</p>
+    </div>
+  </div>
+  <!-- Main App Layout -->
+  <div class="app-container">
+    
+    <!-- Navigation Bar -->
+    <header class="navbar glass">
+      <div class="nav-brand">
+        <i class="fa-solid fa-cloud-bolt brand-icon"></i>
+        <h1>Sky<span>Flow</span></h1>
+      </div>
+      
+      <!-- Search & Controls Group -->
+      <div class="nav-controls">
+        <form id="search-form" class="search-bar glass">
+          <input type="text" id="search-input" placeholder="Search city..." autocomplete="off" required>
+          <button type="submit" class="search-btn" aria-label="Search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+          </button>
+          <button type="button" id="geo-btn" class="geo-btn" title="Use Current Location">
+            <i class="fa-solid fa-location-crosshairs"></i>
+          </button>
+        </form>
+        
+        <!-- Utility Buttons -->
+        <div class="utility-buttons">
+          <button id="favorites-toggle" class="nav-btn glass" title="Favorite Cities">
+            <i class="fa-solid fa-star"></i>
+            <span class="btn-text">Favorites</span>
+            <span id="fav-count" class="badge">0</span>
+          </button>
+          
+          <button id="history-toggle" class="nav-btn glass" title="Recent Searches">
+            <i class="fa-solid fa-history"></i>
+            <span class="btn-text">History</span>
+          </button>
+          
+          <button id="theme-toggle" class="nav-btn glass" title="Toggle Theme">
+            <i class="fa-solid fa-moon"></i>
+          </button>
+          
+          <button id="settings-btn" class="nav-btn glass" title="API Settings">
+            <i class="fa-solid fa-gear"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+    <!-- Dropdowns & Panels (Absolute positioned under buttons) -->
+    <div class="panels-container">
+      <!-- Favorites Dropdown Panel -->
+      <div id="favorites-panel" class="dropdown-panel glass hidden">
+        <h3><i class="fa-solid fa-star text-yellow"></i> Favorite Cities</h3>
+        <ul id="favorites-list" class="panel-list">
+          <li class="empty-message">No favorite cities added yet.</li>
+        </ul>
+      </div>
+      <!-- Search History Dropdown Panel -->
+      <div id="history-panel" class="dropdown-panel glass hidden">
+        <div class="panel-header">
+          <h3><i class="fa-solid fa-clock-rotate-left"></i> Recent Searches</h3>
+          <button id="clear-history" class="clear-btn text-red">Clear All</button>
+        </div>
+        <ul id="history-list" class="panel-list">
+          <li class="empty-message">Your search history is empty.</li>
+        </ul>
+      </div>
+    </div>
+    <!-- Main Content Area -->
+    <main class="main-content">
+      
+      <!-- Left Column: Current Weather Focus -->
+      <section class="left-column">
+        <div class="card current-weather-card glass animated-fade-in">
+          
+          <div class="current-header">
+            <div class="location-info">
+              <h2 id="city-name">Loading...</h2>
+              <p id="current-date">Fetching date...</p>
+            </div>
+            <button id="add-favorite-btn" class="favorite-btn" title="Add to Favorites">
+              <i class="fa-regular fa-star"></i>
+            </button>
+          </div>
+          <div class="current-body">
+            <div class="temp-condition">
+              <div class="temp-display">
+                <span id="current-temp">--</span><span class="temp-unit">°C</span>
+              </div>
+              <div class="condition-display">
+                <span id="weather-description">Please wait...</span>
+                <div class="temp-range">
+                  <span>H: <strong id="temp-max">--°</strong></span>
+                  <span>L: <strong id="temp-min">--°</strong></span>
+                </div>
+              </div>
+            </div>
+            <!-- Animated Weather SVG Container -->
+            <div class="weather-visual-container">
+              <div id="weather-svg" class="weather-svg">
+                <!-- SVGs will be inserted dynamically by JS -->
+                <i class="fa-solid fa-cloud-sun-rain placeholder-icon animated-pulse"></i>
+              </div>
+            </div>
+          </div>
+          <!-- Bottom bar with Feels Like and Auto Refresh status -->
+          <div class="current-footer">
+            <p>Feels like <strong id="feels-like">--°C</strong></p>
+            <div class="refresh-indicator" title="Auto-refreshes every 5 mins">
+              <i class="fa-solid fa-arrows-rotate"></i>
+              <span id="last-updated">Last updated: --:--</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- Right Column: Tabs and Multi-Forecast / Details -->
+      <section class="right-column">
+        
+        <!-- Tab Navigation Bar -->
+        <div class="tabs-nav glass">
+          <button class="tab-btn active" data-tab="details">
+            <i class="fa-solid fa-gauge-high"></i> Atmospheric Details
+          </button>
+          <button class="tab-btn" data-tab="hourly">
+            <i class="fa-solid fa-clock"></i> Hourly Forecast
+          </button>
+          <button class="tab-btn" data-tab="daily">
+            <i class="fa-solid fa-calendar-days"></i> 5-Day Forecast
+          </button>
+        </div>
+        <!-- Tab Contents -->
+        <div class="tab-content-container">
+          
+          <!-- Tab 1: Atmospheric Details Grid (Active by default) -->
+          <div id="tab-details" class="tab-pane active animated-fade-in">
+            <div class="metrics-grid">
+              
+              <!-- AQI Card -->
+              <div class="metric-card glass">
+                <div class="metric-icon"><i class="fa-solid fa-mask-face"></i></div>
+                <div class="metric-data">
+                  <h4>Air Quality Index</h4>
+                  <div class="aqi-value-wrapper">
+                    <span id="aqi-value" class="metric-large">--</span>
+                    <span id="aqi-status" class="badge-status aqi-1">Loading...</span>
+                  </div>
+                  <p class="metric-sub" id="aqi-pm">PM2.5: -- | PM10: --</p>
+                </div>
+              </div>
+              <!-- UV Index Card -->
+              <div class="metric-card glass">
+                <div class="metric-icon"><i class="fa-solid fa-circle-radiation"></i></div>
+                <div class="metric-data">
+                  <h4>UV Index</h4>
+                  <div class="uv-value-wrapper">
+                    <span id="uv-value" class="metric-large">--</span>
+                    <span id="uv-status" class="badge-status uv-low">Loading...</span>
+                  </div>
+                  <div class="uv-bar-container">
+                    <div id="uv-bar" class="uv-bar" style="width: 0%"></div>
+                  </div>
+                </div>
+              </div>
+              <!-- Wind Card -->
+              <div class="metric-card glass">
+                <div class="metric-icon"><i class="fa-solid fa-wind"></i></div>
+                <div class="metric-data">
+                  <h4>Wind Flow</h4>
+                  <span id="wind-speed" class="metric-large">-- <span class="unit">km/h</span></span>
+                  <p class="metric-sub" id="wind-dir"><i class="fa-solid fa-arrow-up-long direction-arrow"></i> Direction: --</p>
+                </div>
+              </div>
+              <!-- Humidity Card -->
+              <div class="metric-card glass">
+                <div class="metric-icon"><i class="fa-solid fa-droplet"></i></div>
+                <div class="metric-data">
+                  <h4>Humidity</h4>
+                  <span id="humidity" class="metric-large">--<span class="unit">%</span></span>
+                  <p class="metric-sub" id="humidity-desc">Loading point...</p>
+                </div>
+              </div>
+              <!-- Pressure & Visibility Card -->
+              <div class="metric-card glass">
+                <div class="metric-icon"><i class="fa-solid fa-compress"></i></div>
+                <div class="metric-data">
+                  <h4>Pressure & Visibility</h4>
+                  <div class="double-metric">
+                    <div>
+                      <p class="metric-sub-label">Pressure</p>
+                      <span id="pressure" class="metric-mid">-- <span class="unit">hPa</span></span>
+                    </div>
+                    <div class="metric-divider"></div>
+                    <div>
+                      <p class="metric-sub-label">Visibility</p>
+                      <span id="visibility" class="metric-mid">-- <span class="unit">km</span></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <!-- Sunrise / Sunset Card -->
+              <div class="metric-card glass">
+                <div class="metric-icon"><i class="fa-solid fa-circle-half-stroke"></i></div>
+                <div class="metric-data">
+                  <h4>Sunrise & Sunset</h4>
+                  <div class="double-metric">
+                    <div>
+                      <p class="metric-sub-label"><i class="fa-solid fa-sun text-yellow"></i> Sunrise</p>
+                      <span id="sunrise-time" class="metric-mid">--:--</span>
+                    </div>
+                    <div class="metric-divider"></div>
+                    <div>
+                      <p class="metric-sub-label"><i class="fa-solid fa-moon text-blue"></i> Sunset</p>
+                      <span id="sunset-time" class="metric-mid">--:--</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Tab 2: Hourly Forecast -->
+          <div id="tab-hourly" class="tab-pane animated-fade-in">
+            <div class="hourly-scroll-container scrollbar-custom" id="hourly-forecast-list">
+              <!-- Dynamically populated hourly items -->
+              <div class="forecast-placeholder">Loading hourly forecast data...</div>
+            </div>
+          </div>
+          <!-- Tab 3: 5-Day Forecast -->
+          <div id="tab-daily" class="tab-pane animated-fade-in">
+            <div class="daily-list-container" id="daily-forecast-list">
+              <!-- Dynamically populated 5-day rows -->
+              <div class="forecast-placeholder">Loading daily forecast data...</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <!-- Footer -->
+    <footer class="footer glass">
+      <div class="footer-content">
+        <p>&copy; 2026 SkyFlow. Designed for Software Engineering Showcase.</p>
+        <div class="social-links">
+          <a href="#" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
+          <a href="#" aria-label="LinkedIn"><i class="fa-brands fa-linkedin"></i></a>
+          <a href="#" aria-label="Twitter"><i class="fa-brands fa-twitter"></i></a>
+          <a href="#" aria-label="Portfolio"><i class="fa-solid fa-globe"></i></a>
+        </div>
+      </div>
+    </footer>
+  </div>
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container"></div>
+  <!-- API Key Config Modal -->
+  <div id="api-modal" class="modal-overlay hidden">
+    <div class="modal-content glass animated-zoom-in">
+      <div class="modal-header">
+        <h2><i class="fa-solid fa-key text-blue"></i> API Configuration</h2>
+        <button id="close-modal" class="close-modal-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>This application fetches real-time data from the <strong>OpenWeather API</strong>. To proceed, please insert your free API key.</p>
+        
+        <div class="api-instructions glass">
+          <h4>How to get a free API Key:</h4>
+          <ol>
+            <li>Go to <a href="https://openweathermap.org/" target="_blank" rel="noopener noreferrer">openweathermap.org <i class="fa-solid fa-up-right-from-square"></i></a> and sign up.</li>
+            <li>Once logged in, navigate to the <strong>API Keys</strong> tab on your dashboard.</li>
+            <li>Create/copy your key (it takes 10-60 minutes to activate after generation).</li>
+          </ol>
+        </div>
+        <form id="api-key-form">
+          <div class="input-group">
+            <label for="api-key-input">OpenWeather API Key</label>
+            <div class="input-with-icon">
+              <i class="fa-solid fa-lock"></i>
+              <input type="password" id="api-key-input" placeholder="Paste your 32-character key here..." required>
+              <button type="button" id="toggle-key-visibility" class="visibility-btn" aria-label="Toggle Visibility">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+            </div>
+          </div>
+          
+          <div class="modal-actions">
+            <button type="button" id="demo-key-btn" class="btn btn-secondary">Use Mock Data</button>
+            <button type="submit" class="btn btn-primary">Save Key</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <!-- Scripts -->
+  <script src="script.js"></script>
+</body>
+</html>
